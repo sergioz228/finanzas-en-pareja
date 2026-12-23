@@ -12,7 +12,7 @@
   "vars": {
     "PERSONA_1_NAME": "Checho",
     "PERSONA_2_NAME": "Nati",
-    "GEMINI_MODEL": "gemini-2.5-flash",
+    "GEMINI_MODEL": "gemini-3.5-flash-lite"
     "TIMEZONE": "America/Bogota"
   }
 }
