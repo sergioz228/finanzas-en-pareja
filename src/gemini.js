@@ -15,7 +15,7 @@ import {
   normalizeMovement
 } from "./domain.js";
 
-const DEFAULT_MODEL = "gemini-2.5-flash";
+const DEFAULT_MODEL = "gemini-3.5-flash-lite";
 
 function buildResponseSchema(p1, p2) {
   return {
