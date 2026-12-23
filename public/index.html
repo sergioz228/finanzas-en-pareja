@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="es-CO">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0F766E" />
+  <meta name="description" content="Finanzas en pareja para Checho y Nati. Registra pantallazos, texto o voz con IA y cruza cuentas en Google Sheets." />
+
+  <!-- PWA Android -->
+  <link rel="manifest" href="/manifest.webmanifest" />
+
+  <!-- PWA iOS / Safari -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Finanzas" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
+
+  <title>Finanzas · Checho y Nati</title>
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- ========== PANTALLA DE ACCESO (PIN + PERFIL) ========== -->
+    <section id="auth-screen" class="auth-screen hidden" aria-label="Acceso privado">
+      <div class="auth-card">
+        <div class="auth-brand">
+          <div class="auth-logo" aria-hidden="true">
+            <span>$</span>
+          </div>
+          <h1>Finanzas en Pareja</h1>
+          <p id="auth-subtitle" class="auth-subtitle">Checho &amp; Nati</p>
+        </div>
+
+        <div id="auth-config-warning" class="banner-warning hidden"></div>
+
+        <div class="field-group">
+          <label class="field-label">¿Quién usa este celular?</label>
+          <div class="person-picker">
+            <button type="button" id="pick-p1" class="person-chip is-p1 is-active" data-person-slot="1">Checho</button>
+            <button type="button" id="pick-p2" class="person-chip is-p2" data-person-slot="2">Nati</button>
+          </div>
+        </div>
+
+        <form id="login-form" class="login-form" autocomplete="off">
+          <div class="field-group">
+            <label for="pin-input" class="field-label">PIN compartido</label>
+            <input
+              id="pin-input"
+              type="password"
+              inputmode="numeric"
+              pattern="[0-9]*"
+              maxlength="12"
+              placeholder="••••"
+              class="pin-input"
+              required
+            />
+          </div>
+          <p id="login-error" class="form-error hidden"></p>
+          <button type="submit" id="login-btn" class="btn btn-primary btn-block">
+            Entrar a nuestras finanzas
+          </button>
+        </form>
+
+        <p class="auth-hint">Solo se pide una vez por celular. Tus datos viven en su propio Google Sheet.</p>
+      </div>
+    </section>
+
+    <!-- ========== APLICACIÓN PRINCIPAL ========== -->
+    <div id="main-shell" class="main-shell hidden">
+      <header class="topbar">
+        <div class="topbar-inner">
+          <div class="topbar-brand">
+            <span class="brand-dot" aria-hidden="true"></span>
+            <span class="brand-title">Finanzas</span>
+          </div>
+
+          <div class="topbar-actions">
+            <button type="button" id="switch-user-btn" class="user-pill is-p1" title="Cambiar quién registra">
+              <span class="user-pill-dot" aria-hidden="true"></span>
+              <span id="active-user-label">Checho</span>
+            </button>
+            <button type="button" id="refresh-btn" class="icon-btn" aria-label="Actualizar datos" title="Actualizar desde Google Sheets">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+                <polyline points="21 3 21 9 15 9"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main class="content">
+        <!-- PESTAÑA 1: INICIO -->
+        <section id="tab-home" class="tab-panel">
+          <!-- Tarjeta héroe de balance continuo -->
+          <div id="balance-card" class="balance-card">
+            <div class="balance-top">
+              <span class="balance-eyebrow">Saldo continuo · estilo Tricount</span>
+              <span id="balance-month-badge" class="balance-badge">Mes actual</span>
+            </div>
+            <p id="balance-headline" class="balance-headline">Cargando saldo…</p>
+            <div id="balance-amount" class="balance-amount">$ 0</div>
+            <div class="balance-metrics">
+              <div class="metric-item">
+                <span class="metric-label">Gastos del mes</span>
+                <strong id="home-month-total" class="metric-value">$ 0</strong>
+              </div>
+              <div class="metric-divider"></div>
+              <div class="metric-item">
+                <span id="home-p1-label" class="metric-label">Pagó Checho</span>
+                <strong id="home-p1-paid" class="metric-value">$ 0</strong>
+              </div>
+              <div class="metric-divider"></div>
+              <div class="metric-item">
+                <span id="home-p2-label" class="metric-label">Pagó Nati</span>
+                <strong id="home-p2-paid" class="metric-value">$ 0</strong>
+              </div>
+            </div>
+            <button type="button" id="settle-btn" class="btn-settle">
+              <span>🤝</span> Registrar cruce / abono
+            </button>
+          </div>
+
+          <!-- Caja de captura IA -->
+          <div class="card capture-card">
+            <div class="card-header-row">
+              <h2 class="card-title">Registrar gasto con IA</h2>
+              <button type="button" id="manual-add-btn" class="link-btn">+ Manual</button>
+            </div>
+
+            <div class="capture-grid">
+              <button type="button" id="upload-image-btn" class="capture-tile is-photo">
+                <span class="tile-icon" aria-hidden="true">📷</span>
+                <span class="tile-title">Pantallazo / foto</span>
+                <span class="tile-sub">Bancolombia, recibo o app</span>
+              </button>
+              <button type="button" id="record-voice-btn" class="capture-tile is-voice">
+                <span class="tile-icon" aria-hidden="true">🎙️</span>
+                <span class="tile-title">Nota de voz</span>
+                <span class="tile-sub">Dicta el gasto en segundos</span>
+              </button>
+            </div>
+
+            <!-- Input oculto SIN capture para permitir Fototeca o Cámara en iPhone y Android -->
+            <input id="image-file-input" type="file" accept="image/*" class="visually-hidden" />
+
+            <!-- Panel activo de grabación de voz -->
+            <div id="recording-panel" class="recording-panel hidden">
+              <div class="recording-info">
+                <span class="rec-dot" aria-hidden="true"></span>
+                <span>Grabando…</span>
+                <strong id="recording-timer">0:00</strong>
+              </div>
+              <div class="recording-actions">
+                <button type="button" id="cancel-rec-btn" class="btn btn-soft btn-sm">Cancelar</button>
+                <button type="button" id="stop-rec-btn" class="btn btn-primary btn-sm">Analizar audio</button>
+              </div>
+            </div>
+
+            <!-- Campo de texto libre o SMS pegado -->
+            <div class="quick-text-box">
+              <textarea
+                id="quick-text-input"
+                rows="2"
+                placeholder="Ej: Almuerzo 48mil, o pega el SMS de la tarjeta..."
+              ></textarea>
+              <div class="quick-text-footer">
+                <span class="quick-hint">Tip: también puedes pegar una imagen aquí.</span>
+                <button type="button" id="analyze-text-btn" class="btn btn-primary btn-sm">
+                  ✨ Analizar
+                </button>
+              </div>
+            </div>
+
+            <!-- Estado de análisis -->
+            <div id="analyzing-banner" class="analyzing-banner hidden" role="status" aria-live="polite">
+              <span class="spinner" aria-hidden="true"></span>
+              <span id="analyzing-label">Leyendo comprobante con IA…</span>
+            </div>
+          </div>
+
+          <!-- Últimos 5 movimientos -->
+          <div class="section-header">
+            <h2 class="section-title">Últimos movimientos</h2>
+            <button type="button" id="see-all-btn" class="link-btn">Ver todos</button>
+          </div>
+          <div id="recent-list" class="movements-list">
+            <div class="empty-state">Cargando movimientos…</div>
+          </div>
+        </section>
+
+        <!-- PESTAÑA 2: HISTORIAL -->
+        <section id="tab-history" class="tab-panel hidden">
+          <div class="card filters-card">
+            <div class="search-row">
+              <input id="filter-search" type="search" placeholder="Buscar descripción, nota o medio de pago…" class="input-control" />
+            </div>
+            <div class="filters-grid">
+              <select id="filter-month" class="input-control" aria-label="Filtrar por mes">
+                <option value="all">Todos los meses</option>
+              </select>
+              <select id="filter-person" class="input-control" aria-label="Filtrar por persona">
+                <option value="all">Ambos</option>
+              </select>
+              <select id="filter-type" class="input-control" aria-label="Filtrar por tipo">
+                <option value="all">Gastos y abonos</option>
+                <option value="Gasto">Solo gastos</option>
+                <option value="Abono">Solo abonos</option>
+              </select>
+              <select id="filter-category" class="input-control" aria-label="Filtrar por categoría">
+                <option value="all">Todas las categorías</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="history-summary-bar">
+            <span id="history-count">0 movimientos</span>
+            <strong id="history-total">Gastos: $ 0</strong>
+          </div>
+
+          <div id="history-list" class="movements-list"></div>
+        </section>
+
+        <!-- PESTAÑA 3: RESUMEN -->
+        <section id="tab-summary" class="tab-panel hidden">
+          <div class="card summary-controls-card">
+            <label for="summary-month-select" class="field-label">Mes a analizar</label>
+            <select id="summary-month-select" class="input-control"></select>
+          </div>
+
+          <div class="summary-stats-grid">
+            <div class="stat-card is-wide">
+              <span class="stat-label">Total gastos del mes</span>
+              <strong id="sum-total-gastos" class="stat-big">$ 0</strong>
+              <span id="sum-abonos-info" class="stat-sub">Abonos del mes: $ 0</span>
+            </div>
+            <div class="stat-card">
+              <span id="sum-p1-title" class="stat-label is-p1">Checho</span>
+              <strong id="sum-p1-paid" class="stat-mid">$ 0</strong>
+              <span id="sum-p1-share" class="stat-sub">Le corresponde: $ 0</span>
+            </div>
+            <div class="stat-card">
+              <span id="sum-p2-title" class="stat-label is-p2">Nati</span>
+              <strong id="sum-p2-paid" class="stat-mid">$ 0</strong>
+              <span id="sum-p2-share" class="stat-sub">Le corresponde: $ 0</span>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2 class="card-title">Gastos por categoría</h2>
+            <div id="category-bars" class="category-bars"></div>
+          </div>
+
+          <div class="card actions-card">
+            <h2 class="card-title">Acceso y ajustes</h2>
+            <a id="open-sheet-link" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-soft btn-block hidden">
+              📊 Abrir Google Sheet compartido
+            </a>
+            <button type="button" id="summary-switch-user-btn" class="btn btn-soft btn-block">
+              🔄 Cambiar usuario activo
+            </button>
+            <button type="button" id="logout-btn" class="btn btn-danger-soft btn-block">
+              Cerrar sesión (pedir PIN)
+            </button>
+
+            <details class="install-guide">
+              <summary>📲 Cómo instalar como app en tu celular</summary>
+              <div class="guide-body">
+                <p><strong>Android (Chrome):</strong> menú ⋮ → <em>"Instalar aplicación"</em>. Después podrás compartir pantallazos directo desde Bancolombia hacia <strong>Finanzas</strong>.</p>
+                <p><strong>iPhone (Safari):</strong> botón Compartir ↑ → <em>"Agregar a inicio"</em>. Ábrela desde el ícono para usar pantalla completa y grabar notas de voz.</p>
+              </div>
+            </details>
+          </div>
+        </section>
+      </main>
+
+      <!-- NAVEGACIÓN INFERIOR FIJA -->
+      <nav class="bottom-nav" aria-label="Navegación principal">
+        <button type="button" class="nav-item is-active" data-tab="home">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>
+          </svg>
+          <span>Inicio</span>
+        </button>
+        <button type="button" class="nav-item" data-tab="history">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="8" y1="6" x2="21" y2="6"/>
+            <line x1="8" y1="12" x2="21" y2="12"/>
+            <line x1="8" y1="18" x2="21" y2="18"/>
+            <circle cx="4" cy="6" r="1"/>
+            <circle cx="4" cy="12" r="1"/>
+            <circle cx="4" cy="18" r="1"/>
+          </svg>
+          <span>Historial</span>
+        </button>
+        <button type="button" class="nav-item" data-tab="summary">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 20V10"/>
+            <path d="M12 20V4"/>
+            <path d="M6 20v-6"/>
+          </svg>
+          <span>Resumen</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- ========== MODAL / BOTTOM SHEET DE VISTA PREVIA Y EDICIÓN ========== -->
+    <div id="modal-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="modal-sheet">
+        <div class="sheet-handle" aria-hidden="true"></div>
+        <div class="modal-header">
+          <div>
+            <h2 id="modal-title" class="modal-title">Nuevo gasto</h2>
+            <span id="modal-ai-badge" class="ai-badge hidden">✨ Leído con IA</span>
+          </div>
+          <button type="button" id="modal-close-btn" class="icon-btn" aria-label="Cerrar">✕</button>
+        </div>
+
+        <div id="modal-ai-note" class="ai-note hidden"></div>
+
+        <form id="movement-form" class="movement-form">
+          <input type="hidden" id="mov-id" />
+
+          <!-- Selector Gasto / Abono -->
+          <div class="segmented-control">
+            <button type="button" class="seg-btn is-active" data-tipo="Gasto">Gasto</button>
+            <button type="button" class="seg-btn" data-tipo="Abono">🤝 Abono / Cruce</button>
+          </div>
+
+          <!-- Monto COP grande -->
+          <div class="amount-box">
+            <span class="amount-prefix">$</span>
+            <input
+              id="mov-monto"
+              type="text"
+              inputmode="numeric"
+              placeholder="0"
+              class="amount-input"
+              required
+            />
+            <span class="amount-currency">COP</span>
+          </div>
+
+          <div class="field-group">
+            <label for="mov-descripcion" class="field-label">Descripción</label>
+            <input id="mov-descripcion" type="text" class="input-control" placeholder="Ej: Mercado Éxito, Almuerzo, Transferencia…" required />
+          </div>
+
+          <div class="field-group">
+            <label id="mov-pagado-label" class="field-label">¿Quién pagó?</label>
+            <div class="person-picker">
+              <button type="button" id="mov-payer-p1" class="person-chip is-p1 is-active" data-payer-slot="1">Checho</button>
+              <button type="button" id="mov-payer-p2" class="person-chip is-p2" data-payer-slot="2">Nati</button>
+            </div>
+          </div>
+
+          <!-- División (solo Gasto) -->
+          <div id="division-block" class="field-group">
+            <label class="field-label">¿Cómo se divide?</label>
+            <div class="division-chips">
+              <button type="button" class="div-chip is-active" data-div="50/50">50 / 50</button>
+              <button type="button" id="div-100-p2" class="div-chip" data-div="100_p2">100% Nati</button>
+              <button type="button" id="div-100-p1" class="div-chip" data-div="100_p1">100% Checho</button>
+              <button type="button" class="div-chip" data-div="custom">Otro %</button>
+            </div>
+
+            <div id="custom-pct-row" class="custom-pct-row hidden">
+              <label for="mov-pct-p1" id="custom-pct-label">% Checho</label>
+              <input id="mov-pct-p1" type="number" min="0" max="100" step="1" value="50" class="input-control input-sm" />
+              <span id="custom-pct-p2-preview" class="pct-other">Nati: 50%</span>
+            </div>
+
+            <div id="split-preview" class="split-preview"></div>
+          </div>
+
+          <div class="two-col-grid">
+            <div id="category-field-group" class="field-group">
+              <label for="mov-categoria" class="field-label">Categoría</label>
+              <select id="mov-categoria" class="input-control"></select>
+            </div>
+            <div class="field-group">
+              <label for="mov-fecha" class="field-label">Fecha</label>
+              <input id="mov-fecha" type="date" class="input-control" required />
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label for="mov-medio-pago" class="field-label">Medio de pago</label>
+            <select id="mov-medio-pago" class="input-control"></select>
+          </div>
+
+          <div class="field-group">
+            <label for="mov-notas" class="field-label">Notas (opcional)</label>
+            <input id="mov-notas" type="text" class="input-control" placeholder="Detalle del comprobante o comentario" />
+          </div>
+
+          <div class="modal-footer-actions">
+            <button type="button" id="mov-delete-btn" class="btn btn-danger-soft hidden">Eliminar</button>
+            <button type="submit" id="mov-save-btn" class="btn btn-primary btn-grow">Guardar en Sheets</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- TOAST -->
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+  </div>
+
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>
