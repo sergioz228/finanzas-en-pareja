@@ -1,0 +1,18 @@
+{
+  // Configuración de Cloudflare Workers (Static Assets + Worker API)
+  // Sin paso de compilación local: deploy directo con `npx wrangler deploy`
+  "name": "finanzas-en-pareja",
+  "main": "src/worker.js",
+  "compatibility_date": "2025-12-01",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": true
+  },
+  "vars": {
+    "PERSONA_1_NAME": "Checho",
+    "PERSONA_2_NAME": "Nati",
+    "GEMINI_MODEL": "gemini-2.5-flash",
+    "TIMEZONE": "America/Bogota"
+  }
+}
